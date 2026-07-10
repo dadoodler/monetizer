@@ -49,13 +49,13 @@ class MonetizerHandler(SimpleHTTPRequestHandler):
             config_str = json.dumps(theme_config)
 
             # Try ADB command first
+            # Note: For remote adb shell, we wrap the JSON in single quotes because the ADB client
+            # passes the arguments to a remote shell (sh -c) on the device which strips them.
             adb_cmd = ["adb", "shell", "settings", "put", "secure", "theme_customization_overlay_packages", f"'{config_str}'"]
             print(f"Executing: {' '.join(adb_cmd)}")
             
             try:
-                # We need shell=True to handle the nested single quotes properly in bash/sh
-                adb_str = f"adb shell settings put secure theme_customization_overlay_packages '{config_str}'"
-                res = subprocess.run(adb_str, shell=True, capture_output=True, text=True, timeout=5)
+                res = subprocess.run(adb_cmd, capture_output=True, text=True, timeout=5)
                 if res.returncode == 0:
                     self.send_json_response({"status": "success", "message": "Theme applied successfully via local ADB!"})
                     return
@@ -64,8 +64,10 @@ class MonetizerHandler(SimpleHTTPRequestHandler):
                     # If ADB fails (e.g. no device connected), try falling back to direct local settings command
                     # (in case Termux runs with root or has settings write permissions)
                     print("Attempting local direct settings fallback...")
-                    fallback_str = f"settings put secure theme_customization_overlay_packages '{config_str}'"
-                    fallback_res = subprocess.run(fallback_str, shell=True, capture_output=True, text=True, timeout=5)
+                    # Note: For local settings execution (no adb shell parsing), we pass config_str directly
+                    # without single quotes, because subprocess passes it directly as a single argument.
+                    fallback_cmd = ["settings", "put", "secure", "theme_customization_overlay_packages", config_str]
+                    fallback_res = subprocess.run(fallback_cmd, capture_output=True, text=True, timeout=5)
                     if fallback_res.returncode == 0:
                         self.send_json_response({"status": "success", "message": "Theme applied successfully via direct local settings command!"})
                         return
@@ -77,8 +79,8 @@ class MonetizerHandler(SimpleHTTPRequestHandler):
                 self.send_json_response({"status": "error", "message": "Command execution timed out"}, 504)
             except FileNotFoundError:
                 # adb binary not found, try direct settings fallback directly
-                fallback_str = f"settings put secure theme_customization_overlay_packages '{config_str}'"
-                fallback_res = subprocess.run(fallback_str, shell=True, capture_output=True, text=True, timeout=5)
+                fallback_cmd = ["settings", "put", "secure", "theme_customization_overlay_packages", config_str]
+                fallback_res = subprocess.run(fallback_cmd, capture_output=True, text=True, timeout=5)
                 if fallback_res.returncode == 0:
                     self.send_json_response({"status": "success", "message": "Theme applied successfully via direct local settings command!"})
                 else:
@@ -90,15 +92,15 @@ class MonetizerHandler(SimpleHTTPRequestHandler):
     def handle_reset(self):
         try:
             print("Resetting theme settings...")
-            adb_str = "adb shell settings delete secure theme_customization_overlay_packages"
-            res = subprocess.run(adb_str, shell=True, capture_output=True, text=True, timeout=5)
+            adb_cmd = ["adb", "shell", "settings", "delete", "secure", "theme_customization_overlay_packages"]
+            res = subprocess.run(adb_cmd, capture_output=True, text=True, timeout=5)
             if res.returncode == 0:
                 self.send_json_response({"status": "success", "message": "Theme reset via ADB successfully!"})
                 return
             else:
                 # Try fallback
-                fallback_str = "settings delete secure theme_customization_overlay_packages"
-                fallback_res = subprocess.run(fallback_str, shell=True, capture_output=True, text=True, timeout=5)
+                fallback_cmd = ["settings", "delete", "secure", "theme_customization_overlay_packages"]
+                fallback_res = subprocess.run(fallback_cmd, capture_output=True, text=True, timeout=5)
                 if fallback_res.returncode == 0:
                     self.send_json_response({"status": "success", "message": "Theme reset via direct local settings successfully!"})
                 else:
