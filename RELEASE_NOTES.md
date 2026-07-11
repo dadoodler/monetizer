@@ -29,6 +29,7 @@ This release introduces all the core styling, live-simulation, and dual-mode And
 ### 3. Dual connection modes for seamless customization
 * **WebADB (WebUSB)**: Connect a computer to the phone via USB. Click "Connect" to pair and apply themes directly through the browser without needing a local ADB installation.
 * **Local Server API**: A lightweight python server (`server.py`) serving the app and proxying settings commands locally. Highly recommended for Termux users on the phone using Wireless Debugging (`adb connect localhost:<port>`).
+* **Direct (APK)**: Running the application natively on the device via a WebView wrapper, modifying secure system settings directly without any local servers or background PCs.
 
 ### 4. Direct Settings System Integrations
 * Modifies Android's secure settings database via the `theme_customization_overlay_packages` key.
@@ -41,10 +42,19 @@ This release introduces all the core styling, live-simulation, and dual-mode And
 
 * **ADB Argument Escaping**: Fixed a critical issue where the JSON payload configuration could cause a `Bad arguments` setting error on the device. Now, the backend correctly wraps the JSON configuration payload when executing remote ADB commands.
 * **Clean Fallback Execution**: Added fallback pathways in `server.py` in case `adb` is missing or unauthorized, allowing root/privileged local settings writes directly.
+* **Native WebView Wrapper**: Added full WebView support and native JavaScript Interface bindings in `MainActivity.kt` for direct secure settings writes and permission state checking.
 
 ---
 
 ## 📦 Getting Started
+
+### Direct Standalone APK (Recommended)
+1. Install [monetizer.apk](monetizer.apk) on your Android device.
+2. Run the following command **once** via ADB (from PC or local Termux shell) to grant the app secure settings write permission:
+   ```bash
+   adb shell pm grant com.example.monetizer android.permission.WRITE_SECURE_SETTINGS
+   ```
+3. Open the Monetizer app on your phone, choose your colors, and apply the theme system-wide in **Direct (APK)** mode.
 
 ### Local Server Method
 1. Start the server on your Android phone using Termux:

@@ -34,6 +34,7 @@ const elScreenViews = document.querySelectorAll('.screen-view');
 document.addEventListener('DOMContentLoaded', () => {
     setupEventListeners();
     updateThemeColors();
+    detectAndroidAPKMode();
     checkLocalServerStatus(true); // check status silently on load
 });
 
@@ -110,19 +111,17 @@ function setupEventListeners() {
     // Mode tabs switcher
     elBtnModeWebusb.addEventListener('click', () => {
         state.connectionMode = 'webusb';
+        deactivateAllConnectionTabs();
         elBtnModeWebusb.classList.add('active');
-        elBtnModeLocal.classList.remove('active');
         elPanelWebusb.classList.add('active');
-        elPanelLocal.classList.remove('active');
         updateGlobalConnectionStatus();
     });
 
     elBtnModeLocal.addEventListener('click', () => {
         state.connectionMode = 'local';
+        deactivateAllConnectionTabs();
         elBtnModeLocal.classList.add('active');
-        elBtnModeWebusb.classList.remove('active');
         elPanelLocal.classList.add('active');
-        elPanelWebusb.classList.remove('active');
         updateGlobalConnectionStatus();
     });
 
@@ -171,13 +170,21 @@ function updateGlobalConnectionStatus() {
         } else {
             text.textContent = 'WebADB Ready';
         }
-    } else {
+    } else if (state.connectionMode === 'local') {
         if (state.localServerOk) {
             pill.classList.add('connected');
             text.textContent = 'Local Server Active';
         } else {
             pill.classList.add('error');
             text.textContent = 'Server Offline';
+        }
+    } else if (state.connectionMode === 'apk') {
+        if (window.AndroidApp && window.AndroidApp.checkPermission && window.AndroidApp.checkPermission()) {
+            pill.classList.add('connected');
+            text.textContent = 'APK Ready (Authorized)';
+        } else {
+            pill.classList.add('error');
+            text.textContent = 'APK Unauthorized';
         }
     }
 }
@@ -498,7 +505,7 @@ async function applyTheme() {
         } catch(err) {
             log(`WebADB Apply Failed: ${err.message}`, "error");
         }
-    } else {
+    } else if (state.connectionMode === 'local') {
         // Local REST API Mode
         log("Sending request to local Python server...", "system");
         try {
@@ -515,6 +522,28 @@ async function applyTheme() {
             }
         } catch(err) {
             log(`Server communication failed: ${err.message}`, "error");
+        }
+    } else if (state.connectionMode === 'apk') {
+        if (!window.AndroidApp) {
+            log("Error: Native AndroidApp interface not found.", "error");
+            elBtnApplyTheme.disabled = false;
+            return;
+        }
+        try {
+            const rawHex = settingsJSON.system_palette;
+            const res = window.AndroidApp.applyTheme(rawHex, settingsJSON.theme_style, settingsJSON.color_source);
+            if (res === "SUCCESS") {
+                log("Theme applied successfully directly on your device!", "success");
+                window.AndroidApp.showToast("Theme applied successfully!");
+            } else if (res === "PERMISSION_DENIED") {
+                log("Failed: WRITE_SECURE_SETTINGS permission is not granted.", "error");
+                window.AndroidApp.showToast("Failed: Permission missing!");
+            } else {
+                log(`Failed: ${res}`, "error");
+                window.AndroidApp.showToast(`Failed: ${res}`);
+            }
+        } catch (err) {
+            log(`APK Apply Exception: ${err.message}`, "error");
         }
     }
     elBtnApplyTheme.disabled = false;
@@ -537,7 +566,7 @@ async function resetTheme() {
         } catch(err) {
             log(`WebADB Reset Failed: ${err.message}`, "error");
         }
-    } else {
+    } else if (state.connectionMode === 'local') {
         // Local REST API Mode
         try {
             const res = await fetch('/api/reset', { method: 'POST' });
@@ -550,6 +579,27 @@ async function resetTheme() {
         } catch(err) {
             log(`Server communication failed: ${err.message}`, "error");
         }
+    } else if (state.connectionMode === 'apk') {
+        if (!window.AndroidApp) {
+            log("Error: Native AndroidApp interface not found.", "error");
+            elBtnResetTheme.disabled = false;
+            return;
+        }
+        try {
+            const res = window.AndroidApp.resetTheme();
+            if (res === "SUCCESS") {
+                log("Theme configuration reset successfully!", "success");
+                window.AndroidApp.showToast("Theme reset successfully!");
+            } else if (res === "PERMISSION_DENIED") {
+                log("Failed: WRITE_SECURE_SETTINGS permission is not granted.", "error");
+                window.AndroidApp.showToast("Failed: Permission missing!");
+            } else {
+                log(`Failed: ${res}`, "error");
+                window.AndroidApp.showToast(`Failed: ${res}`);
+            }
+        } catch (err) {
+            log(`APK Reset Exception: ${err.message}`, "error");
+        }
     }
     elBtnResetTheme.disabled = false;
 }
@@ -561,4 +611,97 @@ function copyADBCommand() {
     }).catch(err => {
         log("Failed to copy command: " + err, "error");
     });
+}
+
+function detectAndroidAPKMode() {
+    if (window.AndroidApp) {
+        log("Running inside native Android App. Enabling direct settings mode.", "success");
+        const tabContainer = document.querySelector('.connection-modes');
+        
+        const apkTab = document.createElement('button');
+        apkTab.type = 'button';
+        apkTab.className = 'mode-tab active';
+        apkTab.id = 'btn-mode-apk';
+        apkTab.textContent = 'Direct (APK)';
+        
+        document.getElementById('btn-mode-webusb').classList.remove('active');
+        document.getElementById('btn-mode-local').classList.remove('active');
+        
+        tabContainer.appendChild(apkTab);
+        
+        const actionsContainer = document.querySelector('.connector-actions');
+        
+        document.getElementById('panel-webusb').classList.remove('active');
+        document.getElementById('panel-local').classList.remove('active');
+        
+        const apkPanel = document.createElement('div');
+        apkPanel.id = 'panel-apk';
+        apkPanel.className = 'connector-subpanel active';
+        
+        apkPanel.innerHTML = `
+            <div class="server-status">
+                <span class="status-label">APK Status:</span>
+                <span class="server-url" id="apk-permission-status">Checking Permissions...</span>
+            </div>
+            <button type="button" class="secondary-btn" id="btn-check-apk-perm" style="margin-bottom: 10px;">
+                Check WRITE_SECURE_SETTINGS
+            </button>
+            <div class="tip-text" style="text-align: left; margin-top: 5px;">
+                To use Direct Mode, you must grant the WRITE_SECURE_SETTINGS permission to this app via ADB once:<br>
+                <code style="display: block; background: rgba(0,0,0,0.2); padding: 5px; margin-top: 5px; word-break: break-all; border-radius: 4px;" id="apk-adb-command">adb shell pm grant com.example.monetizer android.permission.WRITE_SECURE_SETTINGS</code>
+                <button type="button" class="secondary-btn" id="btn-copy-apk-cmd" style="padding: 2px 6px; font-size: 0.8rem; margin-top: 5px;">Copy Permission Command</button>
+            </div>
+        `;
+        actionsContainer.appendChild(apkPanel);
+        
+        state.connectionMode = 'apk';
+        updateGlobalConnectionStatus();
+        
+        apkTab.addEventListener('click', () => {
+            state.connectionMode = 'apk';
+            deactivateAllConnectionTabs();
+            apkTab.classList.add('active');
+            apkPanel.classList.add('active');
+            updateGlobalConnectionStatus();
+        });
+        
+        document.getElementById('btn-check-apk-perm').addEventListener('click', checkApkPermission);
+        document.getElementById('btn-copy-apk-cmd').addEventListener('click', () => {
+            const cmd = document.getElementById('apk-adb-command').textContent;
+            navigator.clipboard.writeText(cmd).then(() => {
+                log("Permission command copied to clipboard!", "success");
+            });
+        });
+        
+        checkApkPermission();
+    }
+}
+
+function deactivateAllConnectionTabs() {
+    document.getElementById('btn-mode-webusb').classList.remove('active');
+    document.getElementById('btn-mode-local').classList.remove('active');
+    const apkTab = document.getElementById('btn-mode-apk');
+    if (apkTab) apkTab.classList.remove('active');
+    
+    document.getElementById('panel-webusb').classList.remove('active');
+    document.getElementById('panel-local').classList.remove('active');
+    const apkPanel = document.getElementById('panel-apk');
+    if (apkPanel) apkPanel.classList.remove('active');
+}
+
+function checkApkPermission() {
+    if (window.AndroidApp && window.AndroidApp.checkPermission) {
+        const hasPerm = window.AndroidApp.checkPermission();
+        const statusEl = document.getElementById('apk-permission-status');
+        if (hasPerm) {
+            statusEl.textContent = "Authorized (WRITE_SECURE_SETTINGS Granted)";
+            statusEl.style.color = "#4caf50";
+            log("WRITE_SECURE_SETTINGS permission is active.", "success");
+        } else {
+            statusEl.textContent = "Unauthorized (WRITE_SECURE_SETTINGS Missing)";
+            statusEl.style.color = "#f44336";
+            log("WRITE_SECURE_SETTINGS permission is missing. Please run the ADB command to grant it.", "error");
+        }
+        updateGlobalConnectionStatus();
+    }
 }

@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Android Material You Dynamic Color Theme Customizer - Generate palettes and apply theme settings directly using WebADB or local Python server.">
+    <title>Monetizer // Material You Customizer</title>
+    <!-- Google Fonts: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+    <!-- WebADB Library -->
+    <script src="webadb.js"></script>
+</head>
+<body>
+    <!-- Background Blur Blobs -->
+    <div class="glow-bg-blob glow-1"></div>
+    <div class="glow-bg-blob glow-2"></div>
+    
+    <header class="app-header">
+        <div class="logo">
+            <span class="logo-icon">✦</span>
+            <h1>Monetizer</h1>
+            <span class="badge">Material You Engine</span>
+        </div>
+        <div class="connection-status-pill" id="global-connection-status">
+            <span class="status-dot"></span>
+            <span class="status-text">Local Preview Mode</span>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <!-- LEFT PANEL: CUSTOMIZATION CONTROLS -->
+        <section class="control-panel glass-card">
+            
+            <!-- Connection Card -->
+            <div class="card-section">
+                <h2 class="section-title">1. Device Connection</h2>
+                <div class="adb-connector-card">
+                    <p class="section-desc">Select how you want to apply the theme to your Android device:</p>
+                    
+                    <div class="connection-modes">
+                        <button type="button" class="mode-tab active" id="btn-mode-webusb">WebADB (USB)</button>
+                        <button type="button" class="mode-tab" id="btn-mode-local">Local Server API</button>
+                    </div>
+
+                    <div class="connector-actions">
+                        <!-- WebUSB Connect -->
+                        <div id="panel-webusb" class="connector-subpanel active">
+                            <button type="button" class="primary-btn pulse-glow" id="btn-connect-usb">
+                                <span class="btn-icon">🔌</span> Connect WebADB (WebUSB)
+                            </button>
+                            <p class="tip-text">requires Chromium browser, USB debugging enabled, & native ADB server stopped.</p>
+                        </div>
+                        
+                        <!-- Local Server Connect -->
+                        <div id="panel-local" class="connector-subpanel">
+                            <div class="server-status">
+                                <span class="status-label">Server Endpoint:</span>
+                                <span class="server-url">http://localhost:8000</span>
+                            </div>
+                            <button type="button" class="secondary-btn" id="btn-check-server">
+                                Check Local Server Status
+                            </button>
+                            <p class="tip-text">For Termux users running server.py locally. Pair Termux with local Wireless Debugging.</p>
+                        </div>
+                    </div>
+
+                    <div class="terminal-logs" id="terminal-logs">
+                        <div class="log-line system">System initialized. Ready for color selection.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Theme Generator Controls -->
+            <div class="card-section">
+                <h2 class="section-title">2. Color & Style Palette</h2>
+                
+                <!-- Color Picker & Inputs -->
+                <div class="control-group">
+                    <label class="control-label" for="color-picker">Select Base Color</label>
+                    <div class="color-picker-wrapper">
+                        <input type="color" id="color-picker" value="#b1611c" aria-label="Base Color Picker">
+                        <div class="color-hex-input-group">
+                            <span class="hash-prefix">#</span>
+                            <input type="text" id="color-hex-text" value="B1611C" maxlength="6" aria-label="Base Color Hex Value">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Curated Palette Grid -->
+                <div class="control-group">
+                    <label class="control-label">Curated Presets</label>
+                    <div class="swatches-grid" role="group" aria-label="Preset Color Swatches">
+                        <button class="swatch active" style="background-color: #b1611c;" data-color="b1611c" title="Monet Orange" aria-label="Monet Orange preset"></button>
+                        <button class="swatch" style="background-color: #3b5ba9;" data-color="3b5ba9" title="Pixel Blue" aria-label="Pixel Blue preset"></button>
+                        <button class="swatch" style="background-color: #00875a;" data-color="00875a" title="Android Green" aria-label="Android Green preset"></button>
+                        <button class="swatch" style="background-color: #8b3c8f;" data-color="8b3c8f" title="Lavendar Punch" aria-label="Lavender Punch preset"></button>
+                        <button class="swatch" style="background-color: #e91e63;" data-color="e91e63" title="Expressive Pink" aria-label="Expressive Pink preset"></button>
+                        <button class="swatch" style="background-color: #607d8b;" data-color="607d8b" title="Spritz Slate" aria-label="Spritz Slate preset"></button>
+                        <button class="swatch" style="background-color: #ffd600;" data-color="ffd600" title="Vibrant Gold" aria-label="Vibrant Gold preset"></button>
+                        <button class="swatch" style="background-color: #1a1c1e;" data-color="1a1c1e" title="Midnight Charcoal" aria-label="Midnight Charcoal preset"></button>
+                    </div>
+                </div>
+
+                <!-- Theme Style Card Selectors -->
+                <div class="control-group">
+                    <label class="control-label">Theme Style Mode</label>
+                    <div class="styles-grid" role="radiogroup" aria-label="Theme Style Selection">
+                        <button class="style-card active" data-style="TONAL_SPOT" role="radio" aria-checked="true">
+                            <span class="style-card-title">Tonal Spot</span>
+                            <span class="style-card-desc">Balanced & harmonized default Android aesthetic.</span>
+                        </button>
+                        <button class="style-card" data-style="VIBRANT" role="radio" aria-checked="false">
+                            <span class="style-card-title">Vibrant</span>
+                            <span class="style-card-desc">Saturated & energetic accent color combinations.</span>
+                        </button>
+                        <button class="style-card" data-style="EXPRESSIVE" role="radio" aria-checked="false">
+                            <span class="style-card-title">Expressive</span>
+                            <span class="style-card-desc">High saturation with creative hue shifts.</span>
+                        </button>
+                        <button class="style-card" data-style="SPRITZ" role="radio" aria-checked="false">
+                            <span class="style-card-title">Spritz</span>
+                            <span class="style-card-desc">Muted, clean, & highly desaturated/neutral.</span>
+                        </button>
+                        <button class="style-card" data-style="RAINBOW" role="radio" aria-checked="false">
+                            <span class="style-card-title">Rainbow</span>
+                            <span class="style-card-desc">Saturated colors, background remains crisp & clean.</span>
+                        </button>
+                        <button class="style-card" data-style="FRUIT_SALAD" role="radio" aria-checked="false">
+                            <span class="style-card-title">Fruit Salad</span>
+                            <span class="style-card-desc">Bold contrasts using colorful complementary tones.</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Color Source Radio Toggles -->
+                <div class="control-group">
+                    <label class="control-label">Color Extraction Source</label>
+                    <div class="source-toggles-container" role="radiogroup" aria-label="Color Extraction Source">
+                        <label class="source-radio-label">
+                            <input type="radio" name="color-source" value="preset" checked aria-label="Custom Color Preset Source">
+                            <span class="source-radio-custom"></span>
+                            <span class="source-radio-text">Custom Palette Preset (Seed Color)</span>
+                        </label>
+                        <label class="source-radio-label">
+                            <input type="radio" name="color-source" value="home_wallpaper" aria-label="Wallpaper Color Extraction Source">
+                            <span class="source-radio-custom"></span>
+                            <span class="source-radio-text">Default System Wallpaper Extraction</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="card-section actions-section">
+                <button type="button" class="apply-btn action-main-btn" id="btn-apply-theme">
+                    Apply Theme System-Wide
+                </button>
+                <div class="dual-action-row">
+                    <button type="button" class="reset-btn" id="btn-reset-theme">Reset to Stock</button>
+                    <button type="button" class="copy-btn" id="btn-copy-command">Copy ADB Command</button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- RIGHT PANEL: INTERACTIVE PREVIEW -->
+        <section class="preview-panel">
+            
+            <div class="phone-toggle-bar">
+                <span class="phone-toggle-title">System UI Preview</span>
+                <div class="phone-tabs">
+                    <button class="phone-tab active" data-screen="lock">Lockscreen</button>
+                    <button class="phone-tab" data-screen="home">Homescreen</button>
+                    <button class="phone-tab" data-screen="settings">Settings UI</button>
+                </div>
+            </div>
+
+            <!-- The Mock Device Container -->
+            <div class="device-mockup">
+                <div class="device-notch"></div>
+                <div class="device-screen-bezel">
+                    <div class="device-screen">
+                        
+                        <!-- Status Bar -->
+                        <div class="phone-status-bar">
+                            <span class="status-time">09:41</span>
+                            <div class="status-icons">
+                                <span class="wifi-icon" aria-hidden="true">📶</span>
+                                <span class="battery-icon" aria-hidden="true">🔋 85%</span>
+                            </div>
+                        </div>
+
+                        <!-- 1. LOCKSCREEN SCREEN -->
+                        <div class="screen-view active" id="screen-lock">
+                            <div class="lock-clock">09:41</div>
+                            <div class="lock-date">Friday, Jul 10</div>
+                            
+                            <!-- Music Widget -->
+                            <div class="lock-music-widget lock-card">
+                                <div class="music-info">
+                                    <div class="music-title">Over the Horizon</div>
+                                    <div class="music-artist">Material Soundscape</div>
+                                </div>
+                                <div class="music-controls">
+                                    <button class="music-btn-play" aria-label="Play track">▶</button>
+                                </div>
+                            </div>
+                            
+                            <!-- Smart Notification -->
+                            <div class="lock-notification lock-card">
+                                <div class="notif-header">
+                                    <span class="notif-app-icon">💬</span>
+                                    <span class="notif-app-name">Messages</span>
+                                    <span class="notif-time">Now</span>
+                                </div>
+                                <div class="notif-body">
+                                    <div class="notif-sender">Android Monetizer</div>
+                                    <div class="notif-text">Check out the new Material You dynamic colors on this UI! Awesome, right?</div>
+                                </div>
+                            </div>
+
+                            <!-- Bottom Shortcut Icons -->
+                            <div class="lock-bottom-shortcuts">
+                                <div class="shortcut-icon" aria-label="Smart Home Control">🏠</div>
+                                <div class="shortcut-icon" aria-label="Wallet">💳</div>
+                            </div>
+                        </div>
+
+                        <!-- 2. HOMESCREEN SCREEN -->
+                        <div class="screen-view" id="screen-home">
+                            
+                            <!-- Weather Widget -->
+                            <div class="home-widget weather-widget">
+                                <div class="weather-temp">72°</div>
+                                <div class="weather-info">
+                                    <div class="weather-city">Sunnyvale</div>
+                                    <div class="weather-condition">Partly Cloudy</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Material You Clock Widget -->
+                            <div class="home-widget clock-widget">
+                                <div class="clock-label">Dynamic Clock</div>
+                                <div class="clock-time">09:41</div>
+                            </div>
+
+                            <!-- App Grid -->
+                            <div class="app-grid">
+                                <div class="app-icon-wrapper">
+                                    <div class="app-icon custom-themed-icon" aria-label="Settings App">⚙️</div>
+                                    <span class="app-label">Settings</span>
+                                </div>
+                                <div class="app-icon-wrapper">
+                                    <div class="app-icon custom-themed-icon" aria-label="Phone App">📞</div>
+                                    <span class="app-label">Phone</span>
+                                </div>
+                                <div class="app-icon-wrapper">
+                                    <div class="app-icon custom-themed-icon" aria-label="Chat App">💬</div>
+                                    <span class="app-label">Chats</span>
+                                </div>
+                                <div class="app-icon-wrapper">
+                                    <div class="app-icon custom-themed-icon" aria-label="Photos App">🖼️</div>
+                                    <span class="app-label">Photos</span>
+                                </div>
+                                <div class="app-icon-wrapper">
+                                    <div class="app-icon custom-themed-icon" aria-label="Camera App">📷</div>
+                                    <span class="app-label">Camera</span>
+                                </div>
+                                <div class="app-icon-wrapper">
+                                    <div class="app-icon custom-themed-icon" aria-label="Files App">📁</div>
+                                    <span class="app-label">Files</span>
+                                </div>
+                            </div>
+
+                            <!-- Dock -->
+                            <div class="home-dock">
+                                <div class="dock-icon custom-themed-icon" aria-label="Browser App">🌐</div>
+                                <div class="dock-icon custom-themed-icon" aria-label="Mail App">✉️</div>
+                                <div class="dock-icon custom-themed-icon" aria-label="Music App">🎵</div>
+                                <div class="dock-icon custom-themed-icon" aria-label="Maps App">🗺️</div>
+                            </div>
+                        </div>
+
+                        <!-- 3. SETTINGS UI SCREEN -->
+                        <div class="screen-view" id="screen-settings">
+                            <div class="settings-header">
+                                <h3>Settings</h3>
+                            </div>
+                            <div class="settings-body">
+                                
+                                <div class="settings-section">
+                                    <span class="settings-section-title">Network & Connections</span>
+                                    <div class="settings-item">
+                                        <div class="settings-item-info">
+                                            <span class="settings-item-title">Wi-Fi</span>
+                                            <span class="settings-item-desc">Connected to LocalNet</span>
+                                        </div>
+                                        <label class="switch" for="toggle-wifi">
+                                            <input type="checkbox" id="toggle-wifi" checked aria-label="Toggle Wifi">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
+                                    <div class="settings-item">
+                                        <div class="settings-item-info">
+                                            <span class="settings-item-title">Bluetooth</span>
+                                            <span class="settings-item-desc">On • Connected to Buds Pro</span>
+                                        </div>
+                                        <label class="switch" for="toggle-bt">
+                                            <input type="checkbox" id="toggle-bt" checked aria-label="Toggle Bluetooth">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="settings-section">
+                                    <span class="settings-section-title">Personalization</span>
+                                    
+                                    <!-- Dynamic Color Info -->
+                                    <div class="settings-color-showcase">
+                                        <span class="showcase-title">Theme Scheme Overview</span>
+                                        <div class="color-palette-strips">
+                                            <div class="color-strip color-primary" title="Primary Color"><span>Primary</span></div>
+                                            <div class="color-strip color-secondary" title="Secondary Color"><span>Secondary</span></div>
+                                            <div class="color-strip color-tertiary" title="Tertiary Color"><span>Tertiary</span></div>
+                                            <div class="color-strip color-error" title="Error Color"><span>Error</span></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="settings-item clickable-item">
+                                        <div class="settings-item-info">
+                                            <span class="settings-item-title">Wallpaper & Style</span>
+                                            <span class="settings-item-desc">Currently customized via Monetizer app</span>
+                                        </div>
+                                        <span class="arrow-indicator">➔</span>
+                                    </div>
+                                </div>
+
+                                <div class="settings-section">
+                                    <span class="settings-section-title">System</span>
+                                    <div class="settings-slider-card">
+                                        <div class="slider-header">
+                                            <span>Display Brightness</span>
+                                            <span class="slider-val">80%</span>
+                                        </div>
+                                        <input type="range" class="settings-range" min="0" max="100" value="80" aria-label="Display Brightness Slider">
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Palette Details Table/List below phone for user reference -->
+            <div class="color-detail-panel glass-card">
+                <h3>Active Color Mapping (Dynamic Tonal Values)</h3>
+                <div class="theme-color-chips">
+                    <div class="color-chip-row">
+                        <span class="chip-label">Primary:</span>
+                        <div class="chip-color-swatch bg-primary"></div>
+                        <span class="chip-hex-val text-primary">#--</span>
+                    </div>
+                    <div class="color-chip-row">
+                        <span class="chip-label">Secondary:</span>
+                        <div class="chip-color-swatch bg-secondary"></div>
+                        <span class="chip-hex-val text-secondary">#--</span>
+                    </div>
+                    <div class="color-chip-row">
+                        <span class="chip-label">Tertiary:</span>
+                        <div class="chip-color-swatch bg-tertiary"></div>
+                        <span class="chip-hex-val text-tertiary">#--</span>
+                    </div>
+                    <div class="color-chip-row">
+                        <span class="chip-label">Surface:</span>
+                        <div class="chip-color-swatch bg-surface"></div>
+                        <span class="chip-hex-val text-surface">#--</span>
+                    </div>
+                    <div class="color-chip-row">
+                        <span class="chip-label">Background:</span>
+                        <div class="chip-color-swatch bg-background"></div>
+                        <span class="chip-hex-val text-background">#--</span>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <p>Built with Google Antigravity &bull; Pair Programming Project</p>
+    </footer>
+
+    <!-- App Script -->
+    <script src="app.js"></script>
+</body>
+</html>

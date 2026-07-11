@@ -66,9 +66,23 @@ If you are running the app directly on your phone in Termux, you can use local W
    ```bash
    adb connect localhost:<debugging-port>
    ```
-5. Ensure the Python server (`server.py`) is running.
-6. Toggle the Connection Mode to **Local Server API** in the web interface.
-7. Customize your colors, click **Apply Theme System-Wide**, and the Python backend will run the command directly on your local device!
+6. Ensure the Python server (`server.py`) is running.
+7. Toggle the Connection Mode to **Local Server API** in the web interface.
+8. Customize your colors, click **Apply Theme System-Wide**, and the Python backend will run the command directly on your local device!
+
+---
+
+## Method C: Direct Standalone APK (Recommended for Phone-only customization)
+
+You can download and install the pre-compiled native app on your phone directly, allowing you to apply themes without any background PC connections or Python/Termux servers!
+
+1. Download and install [monetizer.apk](monetizer.apk) on your Android device.
+2. Enable **USB Debugging** or **Wireless Debugging** in Developer Options on your phone.
+3. Plug your phone into your PC (or use a local shell like Termux on your phone) and run the following command **once** via ADB to grant the app secure settings write permission:
+   ```bash
+   adb shell pm grant com.example.monetizer android.permission.WRITE_SECURE_SETTINGS
+   ```
+4. Open the **Monetizer** app on your phone, choose your desired colors/styles, select **Direct (APK)** mode, and tap **Apply Theme System-Wide**!
 
 ---
 
